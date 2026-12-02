@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const TASK_STATUSES = ['todo', 'done'] as const;
 export const TASK_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 export const THEME_MODES = ['light', 'dark', 'system'] as const;
+export const REMINDER_MINUTES_OPTIONS = [0, 5, 10, 15, 30, 60, 1440] as const;
 
 export const taskStatusSchema = z.enum(TASK_STATUSES);
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES);
@@ -52,6 +53,8 @@ export const taskRecordSchema = z.object({
   duration_minutes: z.coerce.number().int().min(5).max(1440).nullable().optional(),
   recurrence_rule: z.string().max(500).nullable().optional(),
   is_daily_focus: boolCoerced.default(false),
+  remind_at: isoDateTimeNullable,
+  reminded_at: isoDateTimeNullable,
   completed_at: isoDateTimeNullable,
   created_at: isoDateTimeNullable,
   updated_at: isoDateTimeNullable,
@@ -77,6 +80,10 @@ export const eventRecordSchema = z.object({
   end_time: z.string(),
   is_all_day: boolCoerced.default(false),
   location: z.string().max(300).nullable().optional(),
+  color: z.string().trim().max(32).default('#e05a2b'),
+  reminder_minutes: z.coerce.number().int().min(0).max(10080).nullable().optional(),
+  remind_at: isoDateTimeNullable,
+  reminded_at: isoDateTimeNullable,
   external_id: z.string().max(255).nullable().optional(),
   calendar_source: z.string().max(64).default('local'),
   created_at: isoDateTimeNullable,

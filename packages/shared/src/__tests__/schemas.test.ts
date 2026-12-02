@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  eventRecordSchema,
   registerInputSchema,
   syncUploadBatchSchema,
   taskRecordSchema,
@@ -41,5 +42,30 @@ describe('@chronos/shared schemas', () => {
       ],
     });
     expect(invalid.success).toBe(false);
+  });
+
+  it('validates event appointments and reminder timestamps on tasks and events', () => {
+    const event = eventRecordSchema.parse({
+      id: '55555555-5555-4555-8555-555555555555',
+      title: 'Revisão de Arquitetura',
+      start_time: '2026-12-02T14:00:00.000Z',
+      end_time: '2026-12-02T15:00:00.000Z',
+      is_all_day: 0,
+      reminder_minutes: '15',
+      remind_at: '2026-12-02T13:45:00.000Z',
+    });
+    expect(event.is_all_day).toBe(false);
+    expect(event.color).toBe('#e05a2b');
+    expect(event.reminder_minutes).toBe(15);
+    expect(event.remind_at).toBe('2026-12-02T13:45:00.000Z');
+
+    const taskWithReminder = taskRecordSchema.parse({
+      id: '66666666-6666-4666-8666-666666666666',
+      title: 'Ligar para o contador',
+      remind_at: '2026-12-02T17:00:00.000Z',
+      reminded_at: null,
+    });
+    expect(taskWithReminder.remind_at).toBe('2026-12-02T17:00:00.000Z');
+    expect(taskWithReminder.reminded_at).toBeNull();
   });
 });
