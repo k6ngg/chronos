@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --surface-deep: #f2f2f3;
+    --surface-page: #fafafa;
+    --surface-card: #ffffff;
+    --surface-raised: #ededee;
+    --surface-hover: #f4f4f5;
+    --hairline: rgba(23, 23, 23, 0.08);
+    --hairline-strong: rgba(23, 23, 23, 0.16);
+    --text-primary: #171717;
+    --text-secondary: #525252;
+    --text-muted: #6e6e73;
+    --accent: #c84419;
+    --accent-soft: rgba(200, 68, 25, 0.10);
+    --btn-primary-bg: #171717;
+    --btn-primary-bg-hover: #2c2c2e;
+    --btn-primary-fg: #fafafa;
+    --sem-positive: #16a34a;
+    --sem-warning: #b45309;
+    --sem-negative: #dc2626;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.06);
+    --bevel-top: none;
+    --ease-chronos: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --surface-deep: #0f0f10;
+    --surface-page: #141415;
+    --surface-card: #19191b;
+    --surface-raised: #232325;
+    --surface-hover: #1e1e20;
+    --hairline: rgba(237, 237, 237, 0.08);
+    --hairline-strong: rgba(237, 237, 237, 0.15);
+    --text-primary: #ededed;
+    --text-secondary: #a1a1a6;
+    --text-muted: #85858b;
+    --accent: #e05a2b;
+    --accent-soft: rgba(224, 90, 43, 0.14);
+    --btn-primary-bg: #ededed;
+    --btn-primary-bg-hover: #ffffff;
+    --btn-primary-fg: #141415;
+    --sem-positive: #4cc38a;
+    --sem-warning: #d99b38;
+    --sem-negative: #e5484d;
+    --shadow-card: none;
+    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.45);
+    --bevel-top: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-page);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+  }
+}
+
+@keyframes chronos-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chronos-enter {
+  animation: chronos-enter 340ms var(--ease-chronos) both;
+}
+
+.chronos-focus:focus {
+  outline: none;
+}
+
+.chronos-focus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chronos-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.chronos-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid var(--hairline-strong);
+  background-color: var(--surface-raised);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: var(--bevel-top);
+}
