@@ -42,6 +42,8 @@ export const tasks = sqliteTable(
     duration_minutes: integer('duration_minutes'),
     recurrence_rule: text('recurrence_rule'),
     is_daily_focus: integer('is_daily_focus'),
+    remind_at: text('remind_at'),
+    reminded_at: text('reminded_at'),
     completed_at: text('completed_at'),
     created_at: text('created_at'),
     updated_at: text('updated_at'),
@@ -50,6 +52,7 @@ export const tasks = sqliteTable(
     index('idx_local_tasks_status').on(t.status),
     index('idx_local_tasks_scheduled').on(t.scheduled_start),
     index('idx_local_tasks_due').on(t.due_date),
+    index('idx_local_tasks_remind').on(t.remind_at),
   ],
 );
 
@@ -79,12 +82,19 @@ export const events = sqliteTable(
     end_time: text('end_time'),
     is_all_day: integer('is_all_day'),
     location: text('location'),
+    color: text('color'),
+    reminder_minutes: integer('reminder_minutes'),
+    remind_at: text('remind_at'),
+    reminded_at: text('reminded_at'),
     external_id: text('external_id'),
     calendar_source: text('calendar_source'),
     created_at: text('created_at'),
     updated_at: text('updated_at'),
   },
-  (t) => [index('idx_local_events_start').on(t.start_time)],
+  (t) => [
+    index('idx_local_events_start').on(t.start_time),
+    index('idx_local_events_remind').on(t.remind_at),
+  ],
 );
 
 export const tags = sqliteTable('tags', {
