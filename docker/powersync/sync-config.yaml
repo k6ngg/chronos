@@ -11,12 +11,14 @@ streams:
     query: SELECT * FROM projects WHERE user_id = auth.user_id()
   tasks:
     auto_subscribe: true
+    # Includes scheduling & reminder columns (scheduled_start, duration_minutes, remind_at, reminded_at)
     query: SELECT * FROM tasks WHERE user_id = auth.user_id()
   subtasks:
     auto_subscribe: true
     query: SELECT * FROM subtasks WHERE user_id = auth.user_id()
   events:
     auto_subscribe: true
+    # Includes appointment & reminder columns (color, reminder_minutes, remind_at, reminded_at)
     query: SELECT * FROM events WHERE user_id = auth.user_id()
   tags:
     auto_subscribe: true

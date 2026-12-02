@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { generateEphemeralSigningKeys } from '../auth/keys.js';
 import { type AppDatabase, runBootstrapMigrations } from '../db/client.js';
-import { pgSchema, tasks, users } from '../db/schema.js';
+import { events, pgSchema, tasks, users } from '../db/schema.js';
 
 describe('Chronos API Integration (Auth + JWKS + PowerSync Upload)', () => {
   let pg: PGlite;
@@ -281,5 +281,94 @@ describe('Chronos API Integration (Auth + JWKS + PowerSync Upload)', () => {
     const [completedTask] = await db.select().from(tasks).where(eq(tasks.id, taskId));
     expect(completedTask?.status).toBe('done');
     expect(completedTask?.completed_at).toBeInstanceOf(Date);
+
+    // 6. Appointments (events) + Reminder snooze/dismiss sync and cross-tenant isolation
+    const eventId = '77777777-7777-4777-8777-777777777777';
+    const aliceEventUpload = await app.request('/api/sync/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${alice.accessToken}`,
+      },
+      body: JSON.stringify({
+        crud: [
+          {
+            op: 'PUT',
+            type: 'events',
+            id: eventId,
+            opData: {
+              title: 'Reunião de Planejamento Semanal',
+              location: 'Sala Braun',
+              start_time: '2026-12-03T13:00:00.000Z',
+              end_time: '2026-12-03T14:00:00.000Z',
+              is_all_day: 0,
+              color: '#2563eb',
+              reminder_minutes: 15,
+              remind_at: '2026-12-03T12:45:00.000Z',
+            },
+          },
+          {
+            op: 'PATCH',
+            type: 'tasks',
+            id: taskId,
+            opData: {
+              remind_at: '2026-12-03T12:00:00.000Z',
+              reminded_at: null,
+            },
+          },
+        ],
+      }),
+    });
+    expect(aliceEventUpload.status).toBe(200);
+
+    // Bob cannot PATCH Alice's appointment
+    const bobEventAttack = await app.request('/api/sync/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${bob.accessToken}`,
+      },
+      body: JSON.stringify({
+        crud: [
+          {
+            op: 'PATCH',
+            type: 'events',
+            id: eventId,
+            opData: { title: 'Sabotaged Meeting' },
+          },
+        ],
+      }),
+    });
+    expect(bobEventAttack.status).toBe(403);
+
+    // Alice snoozes and then dismisses the event reminder without altering start_time
+    const snoozeDismissRes = await app.request('/api/sync/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${alice.accessToken}`,
+      },
+      body: JSON.stringify({
+        crud: [
+          {
+            op: 'PATCH',
+            type: 'events',
+            id: eventId,
+            opData: {
+              remind_at: '2026-12-03T12:55:00.000Z',
+              reminded_at: '2026-12-03T12:55:10.000Z',
+            },
+          },
+        ],
+      }),
+    });
+    expect(snoozeDismissRes.status).toBe(200);
+
+    const [storedEvent] = await db.select().from(events).where(eq(events.id, eventId));
+    expect(storedEvent?.title).toBe('Reunião de Planejamento Semanal');
+    expect(storedEvent?.color).toBe('#2563eb');
+    expect(storedEvent?.reminder_minutes).toBe(15);
+    expect(storedEvent?.start_time.toISOString()).toBe('2026-12-03T13:00:00.000Z');
+    expect(storedEvent?.reminded_at?.toISOString()).toBe('2026-12-03T12:55:10.000Z');
   });
 });

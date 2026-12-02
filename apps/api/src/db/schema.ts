@@ -71,6 +71,8 @@ export const tasks = pgTable(
     duration_minutes: integer('duration_minutes'),
     recurrence_rule: text('recurrence_rule'),
     is_daily_focus: boolean('is_daily_focus').notNull().default(false),
+    remind_at: timestamp('remind_at', { withTimezone: true }),
+    reminded_at: timestamp('reminded_at', { withTimezone: true }),
     completed_at: timestamp('completed_at', { withTimezone: true }),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -79,6 +81,7 @@ export const tasks = pgTable(
     index('idx_tasks_user_status').on(t.user_id, t.status),
     index('idx_tasks_user_scheduled').on(t.user_id, t.scheduled_start),
     index('idx_tasks_user_due_date').on(t.user_id, t.due_date),
+    index('idx_tasks_user_remind').on(t.user_id, t.remind_at),
   ],
 );
 
@@ -117,12 +120,19 @@ export const events = pgTable(
     end_time: timestamp('end_time', { withTimezone: true }).notNull(),
     is_all_day: boolean('is_all_day').notNull().default(false),
     location: text('location'),
+    color: text('color').notNull().default('#e05a2b'),
+    reminder_minutes: integer('reminder_minutes'),
+    remind_at: timestamp('remind_at', { withTimezone: true }),
+    reminded_at: timestamp('reminded_at', { withTimezone: true }),
     external_id: text('external_id'),
     calendar_source: text('calendar_source').notNull().default('local'),
     created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('idx_events_user_start').on(t.user_id, t.start_time)],
+  (t) => [
+    index('idx_events_user_start').on(t.user_id, t.start_time),
+    index('idx_events_user_remind').on(t.user_id, t.remind_at),
+  ],
 );
 
 export const tags = pgTable(
