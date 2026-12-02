@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://unpkg.com/@powersync/service-sync-rules@latest/schema/sync_rules.json
+config:
+  edition: 3
+
+streams:
+  user_preferences:
+    auto_subscribe: true
+    query: SELECT * FROM user_preferences WHERE user_id = auth.user_id()
+  projects:
+    auto_subscribe: true
+    query: SELECT * FROM projects WHERE user_id = auth.user_id()
+  tasks:
+    auto_subscribe: true
+    query: SELECT * FROM tasks WHERE user_id = auth.user_id()
+  subtasks:
+    auto_subscribe: true
+    query: SELECT * FROM subtasks WHERE user_id = auth.user_id()
+  events:
+    auto_subscribe: true
+    query: SELECT * FROM events WHERE user_id = auth.user_id()
+  tags:
+    auto_subscribe: true
+    query: SELECT * FROM tags WHERE user_id = auth.user_id()
+  task_tags:
+    auto_subscribe: true
+    query: SELECT * FROM task_tags WHERE user_id = auth.user_id()

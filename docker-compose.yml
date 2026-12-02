@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: chronos-postgres
+    restart: unless-stopped
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_replication_slots=10"
+      - "-c"
+      - "max_wal_senders=10"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chronos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chronos_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-chronos}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-chronos} -d $${POSTGRES_DB:-chronos}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: chronos-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chronos}:${POSTGRES_PASSWORD:-chronos_secret}@postgres:5432/${POSTGRES_DB:-chronos}
+      PORT: 3000
+      JWT_ISSUER: ${JWT_ISSUER:-chronos-api}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-powersync}
+      KEYS_DIR: /data/keys
+      REQUIRE_LOGICAL_WAL: "true"
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://localhost:4173}
+    ports:
+      - "3000:3000"
+    volumes:
+      - api_keys:/data/keys
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  powersync:
+    image: journeyapps/powersync-service:latest
+    container_name: chronos-powersync
+    restart: unless-stopped
+    command: ["start", "-r", "unified"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      PS_DATA_SOURCE_URI: postgresql://${POSTGRES_USER:-chronos}:${POSTGRES_PASSWORD:-chronos_secret}@postgres:5432/${POSTGRES_DB:-chronos}
+      PS_STORAGE_SOURCE_URI: postgresql://${POSTGRES_USER:-chronos}:${POSTGRES_PASSWORD:-chronos_secret}@postgres:5432/powersync_storage
+      PS_JWKS_URI: http://api:3000/.well-known/jwks.json
+    volumes:
+      - ./docker/powersync/service.yaml:/config/service.yaml:ro
+      - ./docker/powersync/sync-config.yaml:/config/sync-config.yaml:ro
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8080/probes/liveness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pg_data:
+  api_keys:
